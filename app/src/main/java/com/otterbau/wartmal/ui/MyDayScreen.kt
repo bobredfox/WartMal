@@ -37,10 +37,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.otterbau.wartmal.data.CheckStatus
-import com.otterbau.wartmal.data.UpcomingCheck
-import com.otterbau.wartmal.data.UpcomingGroup
-import com.otterbau.wartmal.data.groupedByDay
+import com.otterbau.wartmal.domain.CheckStatus
+import com.otterbau.wartmal.domain.UpcomingCheck
+import com.otterbau.wartmal.domain.UpcomingGroup
+import com.otterbau.wartmal.domain.groupedByDay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

@@ -23,9 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import com.otterbau.wartmal.data.Check
-import com.otterbau.wartmal.data.CheckStatus
-import com.otterbau.wartmal.data.RecurrenceInterval
+import com.otterbau.wartmal.domain.Check
+import com.otterbau.wartmal.domain.CheckStatus
+import com.otterbau.wartmal.domain.RecurrenceInterval
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale

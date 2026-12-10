@@ -15,7 +15,7 @@ import android.location.LocationManager
 import android.os.Bundle
 import android.os.Looper
 import androidx.core.content.ContextCompat
-import com.otterbau.wartmal.data.GeoPoint
+import com.otterbau.wartmal.domain.GeoPoint
 import java.util.function.Consumer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

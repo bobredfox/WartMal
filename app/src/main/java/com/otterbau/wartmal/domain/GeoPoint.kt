@@ -1,4 +1,4 @@
-package com.otterbau.wartmal.data
+package com.otterbau.wartmal.domain
 
 import java.util.Locale
 import kotlin.math.PI

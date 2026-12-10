@@ -41,7 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.otterbau.wartmal.data.GeoPoint
+import com.otterbau.wartmal.domain.GeoPoint
 import java.util.Locale
 
 private const val MAX_FIELD_LENGTH = 120

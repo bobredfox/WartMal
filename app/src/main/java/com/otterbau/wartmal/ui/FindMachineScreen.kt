@@ -48,10 +48,10 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.otterbau.wartmal.data.GeoPoint
-import com.otterbau.wartmal.data.Machine
-import com.otterbau.wartmal.data.bearingToDirection
-import com.otterbau.wartmal.data.formatDistance
+import com.otterbau.wartmal.domain.GeoPoint
+import com.otterbau.wartmal.domain.Machine
+import com.otterbau.wartmal.domain.bearingToDirection
+import com.otterbau.wartmal.domain.formatDistance
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)

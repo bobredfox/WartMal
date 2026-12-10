@@ -1,36 +1,37 @@
 package com.otterbau.wartmal
 
-import com.otterbau.wartmal.data.CheckStatus
-import com.otterbau.wartmal.data.CheckSummary
-import com.otterbau.wartmal.data.GeoPoint
-import com.otterbau.wartmal.data.MachineRepository
-import com.otterbau.wartmal.data.RecurrenceInterval
-import com.otterbau.wartmal.data.dueSoonCount
-import com.otterbau.wartmal.data.overdueCount
-import com.otterbau.wartmal.data.sortedForDisplay
+import com.otterbau.wartmal.domain.CheckStatus
+import com.otterbau.wartmal.domain.CheckSummary
+import com.otterbau.wartmal.domain.GeoPoint
+import com.otterbau.wartmal.data.SeedData
+import com.otterbau.wartmal.domain.RecurrenceInterval
+import com.otterbau.wartmal.domain.dueSoonCount
+import com.otterbau.wartmal.domain.overdueCount
+import com.otterbau.wartmal.domain.sortedForDisplay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Test
 
 class MachineRepositoryTest {
 
-    private lateinit var repository: MachineRepository
+    private lateinit var repository: FakeMachineRepository
 
     @Before
     fun setUp() {
-        repository = MachineRepository()
+        repository = FakeMachineRepository()
     }
 
-    private fun newMachine(): String =
+    private suspend fun newMachine(): String =
         repository.addMachine("Test Machine", "SN-1", "Hall 1").id
 
     @Test
-    fun addMachine_trimsFields() {
+    fun addMachine_trimsFields() = runBlocking {
         val machine = repository.addMachine("  Press  ", "  SN-9  ", "  Hall 2 ")
         assertEquals("Press", machine.name)
         assertEquals("SN-9", machine.serialNumber)
@@ -38,7 +39,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun addMachine_storesOptionalLocationPoint() {
+    fun addMachine_storesOptionalLocationPoint() = runBlocking {
         val point = GeoPoint(latitude = 52.52, longitude = 13.405)
         val machine = repository.addMachine("Press", "SN-1", "Hall 1", locationPoint = point)
         assertEquals(point, machine.locationPoint)
@@ -46,13 +47,13 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun addMachine_withoutLocationPoint_defaultsToNull() {
+    fun addMachine_withoutLocationPoint_defaultsToNull() = runBlocking {
         val machine = repository.addMachine("Press", "SN-1", "Hall 1")
         assertNull(machine.locationPoint)
     }
 
     @Test
-    fun updateMachine_canSetChangeAndClearLocationPoint() {
+    fun updateMachine_canSetChangeAndClearLocationPoint() = runBlocking {
         val machine = repository.addMachine("Press", "SN-1", "Hall 1")
         val point = GeoPoint(latitude = 48.1, longitude = 11.6)
         repository.updateMachine(machine.copy(locationPoint = point))
@@ -63,13 +64,13 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun seedData_firstMachineHasCoordinates() {
-        val machine = repository.getMachines().first()
+    fun seedData_firstMachineHasCoordinates() = runBlocking {
+        val machine = SeedData.machines().first()
         assertNotNull(machine.locationPoint)
     }
 
     @Test
-    fun addMachine_rejectsBlankName() {
+    fun addMachine_rejectsBlankName() = runBlocking {
         try {
             repository.addMachine("   ", "SN", "Hall")
             fail("Expected IllegalArgumentException for blank name")
@@ -78,7 +79,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun addMachine_rejectsTooLongName() {
+    fun addMachine_rejectsTooLongName() = runBlocking {
         try {
             repository.addMachine("x".repeat(121), "SN", "Hall")
             fail("Expected IllegalArgumentException for name over 120 chars")
@@ -87,7 +88,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun addCheck_trimsAndDefaultsToPending() {
+    fun addCheck_trimsAndDefaultsToPending() = runBlocking {
         val machineId = newMachine()
         val check = repository.addCheck(machineId, "  Oil level ", "  Top up ")
         assertEquals("Oil level", check.title)
@@ -98,7 +99,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun addCheck_rejectsBlankTitle() {
+    fun addCheck_rejectsBlankTitle() = runBlocking {
         val machineId = newMachine()
         try {
             repository.addCheck(machineId, "  ", "desc")
@@ -108,7 +109,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun addCheck_rejectsUnknownMachine() {
+    fun addCheck_rejectsUnknownMachine() = runBlocking {
         try {
             repository.addCheck("does-not-exist", "Title", "desc")
             fail("Expected IllegalArgumentException for unknown machine")
@@ -117,7 +118,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun updateCheck_replacesTitleAndDescription() {
+    fun updateCheck_replacesTitleAndDescription() = runBlocking {
         val machineId = newMachine()
         val check = repository.addCheck(machineId, "Old", "Old desc")
         assertTrue(repository.updateCheck(machineId, check.id, "New", "New desc"))
@@ -128,7 +129,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun updateCheck_returnsFalseForUnknownIds() {
+    fun updateCheck_returnsFalseForUnknownIds() = runBlocking {
         val machineId = newMachine()
         val check = repository.addCheck(machineId, "Title", "desc")
         assertFalse(repository.updateCheck(machineId, "unknown-check", "x", "y"))
@@ -136,7 +137,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun updateCheck_rejectsBlankTitle() {
+    fun updateCheck_rejectsBlankTitle() = runBlocking {
         val machineId = newMachine()
         val check = repository.addCheck(machineId, "Title", "desc")
         try {
@@ -147,7 +148,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun updateCheckStatus_passedSetsTimestampAndNote() {
+    fun updateCheckStatus_passedSetsTimestampAndNote() = runBlocking {
         val machineId = newMachine()
         val check = repository.addCheck(machineId, "Title", "desc")
         assertTrue(repository.updateCheckStatus(machineId, check.id, CheckStatus.PASSED, "ok", now = 42L))
@@ -158,7 +159,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun updateCheckStatus_pendingResetsTimestampAndNote() {
+    fun updateCheckStatus_pendingResetsTimestampAndNote() = runBlocking {
         val machineId = newMachine()
         val check = repository.addCheck(machineId, "Title", "desc")
         repository.updateCheckStatus(machineId, check.id, CheckStatus.FAILED, "bad", now = 42L)
@@ -170,7 +171,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun updateCheckStatus_repeatedCompletionKeepsOriginalTimestamp() {
+    fun updateCheckStatus_repeatedCompletionKeepsOriginalTimestamp() = runBlocking {
         val machineId = newMachine()
         val check = repository.addCheck(machineId, "Title", "desc")
         repository.updateCheckStatus(machineId, check.id, CheckStatus.FAILED, "bad", now = 42L)
@@ -181,7 +182,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun updateCheckStatus_switchingStatusUpdatesTimestamp() {
+    fun updateCheckStatus_switchingStatusUpdatesTimestamp() = runBlocking {
         val machineId = newMachine()
         val check = repository.addCheck(machineId, "Title", "desc")
         repository.updateCheckStatus(machineId, check.id, CheckStatus.FAILED, "bad", now = 42L)
@@ -192,7 +193,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun updateCheckStatus_returnsFalseForUnknownIds() {
+    fun updateCheckStatus_returnsFalseForUnknownIds() = runBlocking {
         val machineId = newMachine()
         val check = repository.addCheck(machineId, "Title", "desc")
         assertFalse(repository.updateCheckStatus(machineId, "unknown-check", CheckStatus.PASSED))
@@ -200,7 +201,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun updateCheckStatus_rejectsTooLongNote() {
+    fun updateCheckStatus_rejectsTooLongNote() = runBlocking {
         val machineId = newMachine()
         val check = repository.addCheck(machineId, "Title", "desc")
         try {
@@ -211,7 +212,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun deleteCheck_removesOnlyThatCheck() {
+    fun deleteCheck_removesOnlyThatCheck() = runBlocking {
         val machineId = newMachine()
         val first = repository.addCheck(machineId, "First", "")
         val second = repository.addCheck(machineId, "Second", "")
@@ -222,8 +223,8 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun seedData_finishedChecksHaveTimestampAndPendingChecksDoNot() {
-        val machine = repository.getMachines().first()
+    fun seedData_finishedChecksHaveTimestampAndPendingChecksDoNot() = runBlocking {
+        val machine = SeedData.machines().first()
         val passed = machine.checks.single { it.status == CheckStatus.PASSED }
         val pending = machine.checks.single { it.status == CheckStatus.PENDING }
         assertNotNull(passed.performedAt)
@@ -231,7 +232,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun checkSummary_countsStatuses() {
+    fun checkSummary_countsStatuses() = runBlocking {
         val checks = listOf(
             repository.addCheck(newMachine(), "a", ""),
             run {
@@ -261,7 +262,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun sortedForDisplay_ordersFailedPendingPassedThenNewestFirst() {
+    fun sortedForDisplay_ordersFailedPendingPassedThenNewestFirst() = runBlocking {
         val machineId = newMachine()
         val passedOld = repository.addCheck(machineId, "passed old", "")
         repository.updateCheckStatus(machineId, passedOld.id, CheckStatus.PASSED, now = 10L)
@@ -278,7 +279,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun addCheck_withRecurrenceSetsNextDueDate() {
+    fun addCheck_withRecurrenceSetsNextDueDate() = runBlocking {
         val machineId = newMachine()
         val check = repository.addCheck(
             machineId,
@@ -292,7 +293,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun addCheck_withoutRecurrenceHasNoNextDueDate() {
+    fun addCheck_withoutRecurrenceHasNoNextDueDate() = runBlocking {
         val machineId = newMachine()
         val check = repository.addCheck(machineId, "One-off", "desc", now = 1_000L)
         assertEquals(RecurrenceInterval.NONE, check.recurrence)
@@ -300,7 +301,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun completeRecurringCheck_schedulesNextDueAndRecordsHistory() {
+    fun completeRecurringCheck_schedulesNextDueAndRecordsHistory() = runBlocking {
         val machineId = newMachine()
         val check = repository.addCheck(
             machineId,
@@ -335,7 +336,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun completeNonRecurringCheck_keepsStatusAndDoesNotScheduleNextDue() {
+    fun completeNonRecurringCheck_keepsStatusAndDoesNotScheduleNextDue() = runBlocking {
         val machineId = newMachine()
         val check = repository.addCheck(machineId, "One-off", "desc", now = 1_000L)
         repository.updateCheckStatus(
@@ -357,7 +358,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun history_accumulatesPerMachineAndIsSortedNewestFirst() {
+    fun history_accumulatesPerMachineAndIsSortedNewestFirst() = runBlocking {
         val machineId = newMachine()
         val check = repository.addCheck(
             machineId,
@@ -383,7 +384,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun resetToPending_doesNotRecordHistory() {
+    fun resetToPending_doesNotRecordHistory() = runBlocking {
         val machineId = newMachine()
         val check = repository.addCheck(machineId, "Check", "")
         repository.updateCheckStatus(machineId, check.id, CheckStatus.PASSED, "ok", now = 10L)
@@ -392,7 +393,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun overdueAndDueSoon_areDerivedFromNextDueDate() {
+    fun overdueAndDueSoon_areDerivedFromNextDueDate() = runBlocking {
         val machineId = newMachine()
         val overdueCheck = repository.addCheck(
             machineId,
@@ -418,7 +419,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun sortedForDisplay_putsOverdueChecksFirst() {
+    fun sortedForDisplay_putsOverdueChecksFirst() = runBlocking {
         val machineId = newMachine()
         val overdueCheck = repository.addCheck(
             machineId,
@@ -435,7 +436,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun updateCheck_changingRecurrenceUpdatesNextDueDate() {
+    fun updateCheck_changingRecurrenceUpdatesNextDueDate() = runBlocking {
         val machineId = newMachine()
         val check = repository.addCheck(machineId, "Check", "", now = 1_000L)
         assertTrue(
@@ -454,7 +455,7 @@ class MachineRepositoryTest {
     }
 
     @Test
-    fun updateCheck_removingRecurrenceClearsNextDueDate() {
+    fun updateCheck_removingRecurrenceClearsNextDueDate() = runBlocking {
         val machineId = newMachine()
         val check = repository.addCheck(
             machineId,
