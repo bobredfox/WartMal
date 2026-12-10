@@ -1,6 +1,7 @@
 package com.otterbau.wartmal
 
 import android.os.Bundle
+import dagger.hilt.android.AndroidEntryPoint
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -38,6 +39,7 @@ import com.otterbau.wartmal.ui.Screen
 import com.otterbau.wartmal.ui.UiMessage
 import com.otterbau.wartmal.ui.theme.WartMalTheme
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

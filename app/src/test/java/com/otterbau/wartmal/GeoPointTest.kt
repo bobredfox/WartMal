@@ -1,8 +1,8 @@
 package com.otterbau.wartmal
 
-import com.otterbau.wartmal.data.GeoPoint
-import com.otterbau.wartmal.data.bearingToDirection
-import com.otterbau.wartmal.data.formatDistance
+import com.otterbau.wartmal.domain.GeoPoint
+import com.otterbau.wartmal.domain.bearingToDirection
+import com.otterbau.wartmal.domain.formatDistance
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail

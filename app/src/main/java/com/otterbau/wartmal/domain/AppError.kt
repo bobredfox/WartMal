@@ -1,4 +1,4 @@
-package com.otterbau.wartmal.data
+package com.otterbau.wartmal.domain
 
 class WartMalException(message: String) : IllegalArgumentException(message)
 

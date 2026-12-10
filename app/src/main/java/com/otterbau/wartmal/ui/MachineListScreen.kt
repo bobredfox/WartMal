@@ -42,10 +42,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.otterbau.wartmal.data.CheckSummary
-import com.otterbau.wartmal.data.Machine
-import com.otterbau.wartmal.data.dueSoonCount
-import com.otterbau.wartmal.data.overdueCount
+import com.otterbau.wartmal.domain.CheckSummary
+import com.otterbau.wartmal.domain.Machine
+import com.otterbau.wartmal.domain.dueSoonCount
+import com.otterbau.wartmal.domain.overdueCount
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

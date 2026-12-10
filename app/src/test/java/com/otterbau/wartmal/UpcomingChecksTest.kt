@@ -1,16 +1,16 @@
 package com.otterbau.wartmal
 
-import com.otterbau.wartmal.data.CheckStatus
-import com.otterbau.wartmal.data.Machine
-import com.otterbau.wartmal.data.MachineRepository
-import com.otterbau.wartmal.data.RecurrenceInterval
-import com.otterbau.wartmal.data.UpcomingCheck
-import com.otterbau.wartmal.data.UpcomingGroup
-import com.otterbau.wartmal.data.groupedByDay
-import com.otterbau.wartmal.data.startOfDay
-import com.otterbau.wartmal.data.upcomingChecks
+import com.otterbau.wartmal.domain.CheckStatus
+import com.otterbau.wartmal.domain.Machine
+import com.otterbau.wartmal.domain.RecurrenceInterval
+import com.otterbau.wartmal.domain.UpcomingCheck
+import com.otterbau.wartmal.domain.UpcomingGroup
+import com.otterbau.wartmal.domain.groupedByDay
+import com.otterbau.wartmal.domain.startOfDay
+import com.otterbau.wartmal.domain.upcomingChecks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Test
 
@@ -18,14 +18,14 @@ private const val DAY = 86_400_000L
 
 class UpcomingChecksTest {
 
-    private lateinit var repository: MachineRepository
+    private lateinit var repository: FakeMachineRepository
 
     @Before
     fun setUp() {
-        repository = MachineRepository()
+        repository = FakeMachineRepository()
     }
 
-    private fun machineWithDueCheck(
+    private suspend fun machineWithDueCheck(
         name: String,
         dueInDays: Long,
         now: Long,
@@ -44,7 +44,7 @@ class UpcomingChecksTest {
     }
 
     @Test
-    fun upcomingChecks_collectsPendingChecksAcrossMachines() {
+    fun upcomingChecks_collectsPendingChecksAcrossMachines() = runBlocking {
         val now = System.currentTimeMillis()
         val (first, _) = machineWithDueCheck("A", dueInDays = 0, now = now)
         val (second, _) = machineWithDueCheck("B", dueInDays = 1, now = now)
@@ -58,7 +58,7 @@ class UpcomingChecksTest {
     }
 
     @Test
-    fun upcomingChecks_excludesCompletedNonRecurringChecks() {
+    fun upcomingChecks_excludesCompletedNonRecurringChecks() = runBlocking {
         val now = System.currentTimeMillis()
         val machineId = repository.addMachine("A", "", "").id
         val done = repository.addCheck(machineId, "Done", "", RecurrenceInterval.NONE, now = now)
@@ -71,7 +71,7 @@ class UpcomingChecksTest {
     }
 
     @Test
-    fun upcomingChecks_completedRecurringCheckReappearsWithNextDueDate() {
+    fun upcomingChecks_completedRecurringCheckReappearsWithNextDueDate() = runBlocking {
         val now = System.currentTimeMillis()
         val machineId = repository.addMachine("A", "", "").id
         val check = repository.addCheck(
@@ -90,7 +90,7 @@ class UpcomingChecksTest {
     }
 
     @Test
-    fun upcomingChecks_excludesChecksWithoutDueDateAndBeyondHorizon() {
+    fun upcomingChecks_excludesChecksWithoutDueDateAndBeyondHorizon() = runBlocking {
         val now = System.currentTimeMillis()
         val machineId = repository.addMachine("A", "", "").id
         repository.addCheck(machineId, "No recurrence", "", RecurrenceInterval.NONE, now = now)
@@ -108,7 +108,7 @@ class UpcomingChecksTest {
     }
 
     @Test
-    fun upcomingChecks_sortsOverdueFirstThenByDueDate() {
+    fun upcomingChecks_sortsOverdueFirstThenByDueDate() = runBlocking {
         val now = System.currentTimeMillis()
         machineWithDueCheck("Overdue", dueInDays = -2, now = now)
         machineWithDueCheck("Later", dueInDays = 5, now = now)
@@ -120,12 +120,12 @@ class UpcomingChecksTest {
     }
 
     @Test
-    fun groupedByDay_separatesOverdueTodayAndUpcoming() {
+    fun groupedByDay_separatesOverdueTodayAndUpcoming() = runBlocking {
         val now = System.currentTimeMillis()
         val todayStart = startOfDay(now)
         val tomorrowStart = todayStart + DAY
         val machine = repository.addMachine("A", "", "")
-        fun check(title: String, nextDueAt: Long) {
+        suspend fun check(title: String, nextDueAt: Long) {
             repository.addCheck(machine.id, title, "", RecurrenceInterval.DAILY, now = nextDueAt - DAY)
         }
         check("Overdue", now - DAY)
@@ -142,7 +142,7 @@ class UpcomingChecksTest {
     }
 
     @Test
-    fun groupedByDay_returnsEmptyListsForMissingGroups() {
+    fun groupedByDay_returnsEmptyListsForMissingGroups() = runBlocking {
         val grouped: Map<UpcomingGroup, List<UpcomingCheck>> = emptyList<UpcomingCheck>()
             .groupedByDay(now = System.currentTimeMillis())
 

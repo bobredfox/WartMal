@@ -56,13 +56,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.otterbau.wartmal.data.Check
-import com.otterbau.wartmal.data.CheckStatus
-import com.otterbau.wartmal.data.CheckSummary
-import com.otterbau.wartmal.data.Machine
-import com.otterbau.wartmal.data.MaintenanceHistoryEntry
-import com.otterbau.wartmal.data.RecurrenceInterval
-import com.otterbau.wartmal.data.sortedForDisplay
+import com.otterbau.wartmal.domain.Check
+import com.otterbau.wartmal.domain.CheckStatus
+import com.otterbau.wartmal.domain.CheckSummary
+import com.otterbau.wartmal.domain.Machine
+import com.otterbau.wartmal.domain.MaintenanceHistoryEntry
+import com.otterbau.wartmal.domain.RecurrenceInterval
+import com.otterbau.wartmal.domain.sortedForDisplay
 import java.util.Locale
 
 private const val MAX_FIELD_LENGTH = 120

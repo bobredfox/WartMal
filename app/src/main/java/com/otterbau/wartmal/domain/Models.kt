@@ -1,4 +1,4 @@
-package com.otterbau.wartmal.data
+package com.otterbau.wartmal.domain
 
 import java.util.Calendar
 import java.util.UUID
