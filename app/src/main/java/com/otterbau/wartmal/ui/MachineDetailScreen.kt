@@ -29,6 +29,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -36,7 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
@@ -67,7 +68,6 @@ import java.util.Locale
 
 private const val MAX_FIELD_LENGTH = 120
 private const val MAX_DESCRIPTION_LENGTH = 1000
-private const val MAX_NOTE_LENGTH = 1000
 
 private enum class DetailTab(val label: String) {
     Checks("Maintenance"),
@@ -138,17 +138,17 @@ fun MachineDetailScreen(
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceVariant
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
                 )
             )
         },
         floatingActionButton = {
             if (machine != null && selectedTab == DetailTab.Checks.ordinal) {
-                FilledTonalButton(onClick = { showAddCheck = true }) {
-                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("New check")
-                }
+                ExtendedFloatingActionButton(
+                    onClick = { showAddCheck = true },
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    text = { Text("New check") }
+                )
             }
         }
     ) { innerPadding ->
@@ -257,10 +257,15 @@ fun MachineDetailScreen(
                 title = { Text("Delete check") },
                 text = { Text("Delete \"${check.title}\"? This cannot be undone.") },
                 confirmButton = {
-                    TextButton(onClick = {
-                        viewModel.deleteCheck(machine.id, check.id)
-                        deletingCheck = null
-                    }) {
+                    TextButton(
+                        onClick = {
+                            viewModel.deleteCheck(machine.id, check.id)
+                            deletingCheck = null
+                        },
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error
+                        )
+                    ) {
                         Text("Delete")
                     }
                 },
@@ -279,10 +284,15 @@ fun MachineDetailScreen(
             title = { Text("Delete machine") },
             text = { Text("Delete \"${machine.name}\" and all its checks?") },
             confirmButton = {
-                TextButton(onClick = {
-                    viewModel.deleteMachine(machine.id)
-                    showDeleteMachine = false
-                }) {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteMachine(machine.id)
+                        showDeleteMachine = false
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
                     Text("Delete")
                 }
             },
@@ -714,14 +724,15 @@ private fun CheckCard(
                     Spacer(modifier = Modifier.width(4.dp))
                     Text("Failed")
                 }
-                OutlinedButton(
+                OutlinedIconButton(
                     onClick = onReset,
-                    enabled = check.status != CheckStatus.PENDING,
-                    modifier = Modifier.weight(1f)
+                    enabled = check.status != CheckStatus.PENDING
                 ) {
-                    Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Reset")
+                    Icon(
+                        Icons.Filled.Refresh,
+                        contentDescription = "Reset check",
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
         }
@@ -781,71 +792,6 @@ private fun CheckFormDialog(
                 enabled = titleValid && descriptionValid
             ) {
                 Text(confirmLabel)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        }
-    )
-}
-
-@Composable
-private fun CompleteCheckDialog(
-    check: Check,
-    target: CheckStatus,
-    onDismiss: () -> Unit,
-    onConfirm: (note: String) -> Unit
-) {
-    var note by remember { mutableStateOf("") }
-    val isRecurring = check.recurrence != RecurrenceInterval.NONE
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                imageVector = if (target == CheckStatus.PASSED) {
-                    Icons.Filled.CheckCircle
-                } else {
-                    Icons.Filled.Error
-                },
-                contentDescription = null
-            )
-        },
-        title = { Text("Mark as ${target.label.lowercase()}") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Record the result for \"${check.title}\".",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                if (isRecurring) {
-                    Text(
-                        text = "This check repeats ${check.recurrence.label.lowercase()}. " +
-                            "A new due date will be scheduled automatically.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = it },
-                    label = { Text("Result note (optional)") },
-                    minLines = 2,
-                    maxLines = 4,
-                    isError = note.length > MAX_NOTE_LENGTH,
-                    supportingText = { Text("${note.length}/$MAX_NOTE_LENGTH") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onConfirm(note.trim()) },
-                enabled = note.length <= MAX_NOTE_LENGTH
-            ) {
-                Text("Confirm")
             }
         },
         dismissButton = {

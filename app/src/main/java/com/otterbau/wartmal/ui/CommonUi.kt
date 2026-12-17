@@ -1,23 +1,35 @@
 package com.otterbau.wartmal.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,6 +41,10 @@ import com.otterbau.wartmal.domain.RecurrenceInterval
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+private const val MAX_NOTE_LENGTH = 1000
+
+val PillShape = RoundedCornerShape(percent = 50)
 
 fun formatDate(timestamp: Long): String =
     SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).format(Date(timestamp))
@@ -44,6 +60,16 @@ fun relativeDueText(nextDueAt: Long, now: Long = System.currentTimeMillis()): St
         diffDays == 0 -> "Due today"
         diffDays == 1 -> "Due tomorrow"
         else -> "Due in $diffDays days"
+    }
+}
+
+@Composable
+fun LoadingState(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        CircularProgressIndicator()
     }
 }
 
@@ -72,7 +98,7 @@ fun StatusChip(status: CheckStatus) {
         }
     }
     Surface(
-        shape = MaterialTheme.shapes.small,
+        shape = PillShape,
         color = containerColor,
         contentColor = contentColor
     ) {
@@ -105,7 +131,7 @@ fun DueBadge(check: Check, now: Long = System.currentTimeMillis()) {
         MaterialTheme.colorScheme.onTertiaryContainer
     }
     Surface(
-        shape = MaterialTheme.shapes.small,
+        shape = PillShape,
         color = containerColor,
         contentColor = contentColor
     ) {
@@ -131,7 +157,7 @@ fun DueBadge(check: Check, now: Long = System.currentTimeMillis()) {
 fun RecurrenceBadge(recurrence: RecurrenceInterval) {
     if (recurrence == RecurrenceInterval.NONE) return
     Surface(
-        shape = MaterialTheme.shapes.small,
+        shape = PillShape,
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer
     ) {
@@ -178,4 +204,74 @@ fun RecurrenceSelector(
             }
         }
     }
+}
+
+@Composable
+fun CompleteCheckDialog(
+    check: Check,
+    target: CheckStatus,
+    onDismiss: () -> Unit,
+    onConfirm: (note: String) -> Unit
+) {
+    var note by remember { mutableStateOf("") }
+    val isRecurring = check.recurrence != RecurrenceInterval.NONE
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                imageVector = if (target == CheckStatus.PASSED) {
+                    Icons.Filled.CheckCircle
+                } else {
+                    Icons.Filled.Error
+                },
+                contentDescription = null,
+                tint = if (target == CheckStatus.PASSED) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.error
+                }
+            )
+        },
+        title = { Text("Mark as ${target.label.lowercase()}") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Record the result for \"${check.title}\".",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                if (isRecurring) {
+                    Text(
+                        text = "This check repeats ${check.recurrence.label.lowercase()}. " +
+                            "A new due date will be scheduled automatically.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = { Text("Result note (optional)") },
+                    minLines = 2,
+                    maxLines = 4,
+                    isError = note.length > MAX_NOTE_LENGTH,
+                    supportingText = { Text("${note.length}/$MAX_NOTE_LENGTH") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(note.trim()) },
+                enabled = note.length <= MAX_NOTE_LENGTH
+            ) {
+                Text("Confirm")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
 }

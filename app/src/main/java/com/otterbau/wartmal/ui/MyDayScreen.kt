@@ -48,6 +48,7 @@ fun MyDayScreen(
     viewModel: MachineViewModel
 ) {
     val upcoming by viewModel.upcomingChecks.collectAsState()
+    val loaded by viewModel.machinesLoaded.collectAsState()
     val grouped = upcoming.groupedByDay()
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
@@ -72,19 +73,25 @@ fun MyDayScreen(
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceVariant
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
                 )
             )
         }
     ) { innerPadding ->
-        if (upcoming.isEmpty()) {
-            MyDayEmptyState(
+        when {
+            !loaded -> LoadingState(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
             )
-        } else {
-            LazyColumn(
+
+            upcoming.isEmpty() -> MyDayEmptyState(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            )
+
+            else -> LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
@@ -190,7 +197,7 @@ private fun SummaryPill(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = MaterialTheme.shapes.medium,
+        shape = PillShape,
         color = containerColor,
         contentColor = contentColor,
         modifier = modifier
@@ -220,7 +227,7 @@ private fun GroupHeader(group: UpcomingGroup, count: Int) {
             color = color
         )
         Surface(
-            shape = MaterialTheme.shapes.small,
+            shape = PillShape,
             color = MaterialTheme.colorScheme.surfaceVariant,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant
         ) {
@@ -311,9 +318,11 @@ private fun UpcomingCheckCard(
             ) {
                 Icon(
                     Icons.Filled.CheckCircle,
-                    contentDescription = "Mark as passed",
+                    contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("Pass")
             }
         }
     }

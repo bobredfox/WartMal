@@ -71,10 +71,14 @@ class MachineViewModel @Inject constructor(
     private val _machines = MutableStateFlow<List<Machine>>(emptyList())
     val machines: StateFlow<List<Machine>> = _machines.asStateFlow()
 
+    private val _machinesLoaded = MutableStateFlow(false)
+    val machinesLoaded: StateFlow<Boolean> = _machinesLoaded.asStateFlow()
+
     init {
         viewModelScope.launch {
             repository.observeMachines().collect { machines ->
                 _machines.value = machines
+                _machinesLoaded.value = true
             }
         }
     }
