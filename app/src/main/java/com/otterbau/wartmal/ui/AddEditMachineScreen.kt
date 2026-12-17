@@ -57,10 +57,12 @@ fun AddEditMachineScreen(
     isEdit: Boolean
 ) {
     var name by remember { mutableStateOf("") }
+    var nameTouched by remember { mutableStateOf(false) }
     var serialNumber by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
     var latitudeText by remember { mutableStateOf("") }
     var longitudeText by remember { mutableStateOf("") }
+    var fillFromDevice by remember { mutableStateOf(false) }
 
     val devicePosition by viewModel.devicePosition.collectAsState()
     val locationPermissionGranted by viewModel.locationPermissionGranted.collectAsState()
@@ -73,6 +75,16 @@ fun AddEditMachineScreen(
             permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
         ) {
             viewModel.refreshLocationPermission()
+            fillFromDevice = true
+        }
+    }
+
+    LaunchedEffect(devicePosition, fillFromDevice) {
+        val position = devicePosition ?: return@LaunchedEffect
+        if (fillFromDevice) {
+            latitudeText = formatCoordinate(position.point.latitude)
+            longitudeText = formatCoordinate(position.point.longitude)
+            fillFromDevice = false
         }
     }
 
@@ -85,19 +97,6 @@ fun AddEditMachineScreen(
                 latitudeText = it.locationPoint?.let { p -> formatCoordinate(p.latitude) } ?: ""
                 longitudeText = it.locationPoint?.let { p -> formatCoordinate(p.longitude) } ?: ""
             }
-        }
-    }
-
-    LaunchedEffect(locationPermissionGranted) {
-        if (locationPermissionGranted) {
-            viewModel.startLocationTracking()
-        } else {
-            permissionLauncher.launch(
-                arrayOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-                )
-            )
         }
     }
 
@@ -139,7 +138,7 @@ fun AddEditMachineScreen(
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceVariant
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
                 )
             )
         }
@@ -152,14 +151,30 @@ fun AddEditMachineScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            Text(
+                text = "Details",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             OutlinedTextField(
                 value = name,
-                onValueChange = { name = it },
+                onValueChange = {
+                    name = it
+                    nameTouched = true
+                },
                 label = { Text("Name") },
                 placeholder = { Text("e.g. CNC Milling Machine A1") },
                 singleLine = true,
-                isError = !nameValid,
-                supportingText = { Text("${name.length}/$MAX_FIELD_LENGTH") },
+                isError = (nameTouched && name.isBlank()) || name.length > MAX_FIELD_LENGTH,
+                supportingText = {
+                    Text(
+                        if (nameTouched && name.isBlank()) {
+                            "Name is required"
+                        } else {
+                            "${name.length}/$MAX_FIELD_LENGTH"
+                        }
+                    )
+                },
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -233,6 +248,7 @@ fun AddEditMachineScreen(
                     onClick = {
                         if (hasLocationPermission) {
                             viewModel.startLocationTracking()
+                            fillFromDevice = true
                         } else {
                             permissionLauncher.launch(
                                 arrayOf(
@@ -240,11 +256,6 @@ fun AddEditMachineScreen(
                                     Manifest.permission.ACCESS_COARSE_LOCATION
                                 )
                             )
-                        }
-                        val current = devicePosition?.point
-                        if (current != null) {
-                            latitudeText = formatCoordinate(current.latitude)
-                            longitudeText = formatCoordinate(current.longitude)
                         }
                     },
                     shape = MaterialTheme.shapes.medium,
@@ -274,6 +285,13 @@ fun AddEditMachineScreen(
                         formatCoordinate(currentPosition.point.longitude),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (fillFromDevice && currentPosition == null) {
+                Text(
+                    text = "Determining current position…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
             Button(

@@ -2,6 +2,8 @@ package com.otterbau.wartmal.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +27,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
@@ -53,6 +56,7 @@ fun MachineListScreen(
     viewModel: MachineViewModel
 ) {
     val machines by viewModel.machines.collectAsState()
+    val loaded by viewModel.machinesLoaded.collectAsState()
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
     Scaffold(
@@ -72,7 +76,7 @@ fun MachineListScreen(
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceVariant
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
                 )
             )
         },
@@ -84,14 +88,21 @@ fun MachineListScreen(
             )
         }
     ) { innerPadding ->
-        if (machines.isEmpty()) {
-            EmptyState(
+        when {
+            !loaded -> LoadingState(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
             )
-        } else {
-            LazyColumn(
+
+            machines.isEmpty() -> EmptyState(
+                onAddMachine = { viewModel.navigateToAddMachine() },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            )
+
+            else -> LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
@@ -115,7 +126,10 @@ fun MachineListScreen(
 }
 
 @Composable
-private fun EmptyState(modifier: Modifier = Modifier) {
+private fun EmptyState(
+    onAddMachine: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Column(
         modifier = modifier.padding(32.dp),
         verticalArrangement = Arrangement.Center,
@@ -134,13 +148,24 @@ private fun EmptyState(modifier: Modifier = Modifier) {
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "Tap \"New machine\" to add your first machine.",
+            text = "Add your first machine to start tracking maintenance.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        Spacer(modifier = Modifier.height(24.dp))
+        FilledTonalButton(onClick = onAddMachine) {
+            Icon(
+                Icons.Filled.Add,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Add machine")
+        }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MachineCard(
     machine: Machine,
@@ -176,7 +201,7 @@ private fun MachineCard(
                 if (overdue > 0) {
                     Spacer(modifier = Modifier.width(8.dp))
                     Surface(
-                        shape = MaterialTheme.shapes.small,
+                        shape = PillShape,
                         color = MaterialTheme.colorScheme.errorContainer,
                         contentColor = MaterialTheme.colorScheme.onErrorContainer
                     ) {
@@ -225,10 +250,11 @@ private fun MachineCard(
             }
             if (summary.total > 0) {
                 Spacer(modifier = Modifier.height(12.dp))
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically
                 ) {
                     SummaryStat(
                         icon = Icons.Filled.Error,
